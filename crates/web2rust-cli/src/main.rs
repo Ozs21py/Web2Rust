@@ -1,3 +1,4 @@
+use ir::{FileAccounting, FileDisposition};
 use scanner::{scan, FileKind, ScanOptions};
 use std::{
     env, fs,
@@ -157,8 +158,20 @@ fn convert(scan: &scanner::ScanReport, output: &Path) -> Result<(), String> {
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("web2rust-app");
-    let app =
+    let mut app =
         parsers::parse_html(name, &html_entry.path, &html, &styles).map_err(|e| e.to_string())?;
+    app.file_accounting = scan.files.iter().map(|file| {
+        let (kind, disposition, reason) = match file.kind {
+            FileKind::Html if file.path == html_entry.path => ("html", FileDisposition::PartiallyTranslated, "entry HTML is lowered to the supported native component subset"),
+            FileKind::Html => ("html", FileDisposition::Pending, "additional HTML documents are inventoried but not yet connected to the entry UI"),
+            FileKind::Css if styles.iter().any(|(path, _)| path == &file.path) => ("css", FileDisposition::PartiallyTranslated, "linked stylesheet rules are parsed; unsupported selectors and properties are reported"),
+            FileKind::Css => ("css", FileDisposition::Pending, "stylesheet is not linked from the selected HTML entry"),
+            FileKind::JavaScript | FileKind::TypeScript => (if file.kind == FileKind::JavaScript { "javascript" } else { "typescript" }, FileDisposition::Unsupported, "source is inventoried but behavior is not translated in this milestone"),
+            FileKind::Json => ("json", FileDisposition::Pending, "manifest data is inventoried; dependency and configuration semantics are not migrated"),
+            FileKind::Other => ("asset", FileDisposition::Pending, "resource is inventoried but not yet copied or wired into the generated UI"),
+        };
+        FileAccounting { path: file.path.clone(), kind: kind.into(), disposition, reason: reason.into() }
+    }).collect();
     let generated = codegen::generate(&app)?;
     for diagnostic in &generated.diagnostics {
         eprintln!(

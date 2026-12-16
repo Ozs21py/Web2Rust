@@ -100,6 +100,7 @@ pub fn parse_html(
         state_graph: StateGraph::default(),
         event_graph: EventGraph { events },
         dependencies: Default::default(),
+        file_accounting: Vec::new(),
         diagnostics,
     })
 }

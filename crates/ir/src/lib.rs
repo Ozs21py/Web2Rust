@@ -8,6 +8,7 @@ pub struct Application {
     pub state_graph: StateGraph,
     pub event_graph: EventGraph,
     pub dependencies: DependencyGraph,
+    pub file_accounting: Vec<FileAccounting>,
     pub diagnostics: Vec<Diagnostic>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,4 +76,21 @@ pub enum Severity {
     Info,
     Warning,
     Error,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileAccounting {
+    pub path: String,
+    pub kind: String,
+    pub disposition: FileDisposition,
+    pub reason: String,
+}
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileDisposition {
+    Translated,
+    PartiallyTranslated,
+    Copied,
+    Unsupported,
+    Pending,
 }

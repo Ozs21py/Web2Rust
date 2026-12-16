@@ -14,6 +14,12 @@ The workspace now has a real HTML-to-native project-generation path:
 
 The initial native subset renders `main`, `section`, `article`, `div`, `header`, `footer`, `nav`, `h1`-`h3`, `p`, `span`, `label`, `button`, text, and `font-size: Npx`. Other elements and styles produce diagnostics. JavaScript is never executed or emitted; script code and inline event handlers are recorded as unsupported. The generated button is therefore visual only until a compatible event translation is implemented.
 
+## Coverage-driven optimization
+
+The goal is to account for every scanned file, not maximize a raw conversion count. `conversion-report.json` records each file as translated, partially translated, copied, unsupported, or pending, with a reason. The current pipeline translates the selected HTML entry only in part, partially translates linked CSS, and explicitly marks scripts, manifests, secondary pages, and assets that are not yet migrated. It does not claim that pending assets have been copied or that unsupported behavior was preserved.
+
+Later optimization work should measure RAM, executable size, and startup time against a baseline while checking functional behavior. File coverage alone is not proof of lower resource use or equivalence.
+
 ## Workspace structure
 
 ```text
