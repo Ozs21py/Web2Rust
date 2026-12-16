@@ -1,0 +1,12 @@
+[package]
+name = "web2rust-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "web2rust"
+path = "src/main.rs"
+
+[dependencies]
+scanner = { path = "../scanner" }

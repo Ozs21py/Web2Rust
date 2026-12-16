@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/web2rust-cli", "crates/web2rust-gui", "crates/scanner", "crates/extractor",
+  "crates/analyzer", "crates/parsers", "crates/ir", "crates/translators",
+  "crates/codegen", "crates/native-runtime", "crates/electron-compat",
+  "crates/validator", "crates/builder",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
