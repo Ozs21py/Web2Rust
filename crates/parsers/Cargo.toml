@@ -3,3 +3,8 @@ name = "parsers"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+
+[dependencies]
+cssparser = { workspace = true }
+scraper = { workspace = true }
+ir = { path = "../ir" }

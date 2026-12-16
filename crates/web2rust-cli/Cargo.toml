@@ -10,3 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 scanner = { path = "../scanner" }
+parsers = { path = "../parsers" }
+ir = { path = "../ir" }
+codegen = { path = "../codegen" }
+serde_json = { workspace = true }

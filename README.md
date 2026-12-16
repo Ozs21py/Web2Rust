@@ -1,54 +1,73 @@
 # Web2Rust
 
-An open-source compiler project exploring semantic reconstruction of web applications as native Windows software. The long-term goal is to remove Chromium, Electron, and Node.js from the produced runtime wherever behavior can be reproduced safely.
+Web2Rust is an open-source compiler project for reconstructing supported web application interfaces as native Windows applications written in Rust. The project does not execute source projects and does not embed Chromium, Electron, Node.js, or a JavaScript engine in generated applications.
 
-## Phase 1: foundation and scanner
+## Current milestone
 
-The workspace is split into crates so parsing, IR, translation, native runtime, compatibility, validation, and build orchestration can evolve behind explicit boundaries. The current executable is a working, read-only source inventory tool; it does not yet claim to parse HTML/JS semantics or convert an application.
+The workspace now has a real HTML-to-native project-generation path:
+
+1. `scanner` inventories project files without executing them, with file and byte limits.
+2. `parsers` parses HTML5 and CSS into the shared IR. It recognizes a deliberately small set of structural and text elements.
+3. `ir` records application metadata, a component tree, state and event graph containers, dependencies, and diagnostics.
+4. `codegen` emits Rust using native WinUI 3 controls through Microsoft's preview `windows-reactor` crate.
+5. `web2rust-cli` exposes `scan`, `convert`, and a Windows-only `build` command.
+
+The initial native subset renders `main`, `section`, `article`, `div`, `header`, `footer`, `nav`, `h1`-`h3`, `p`, `span`, `label`, `button`, text, and `font-size: Npx`. Other elements and styles produce diagnostics. JavaScript is never executed or emitted; script code and inline event handlers are recorded as unsupported. The generated button is therefore visual only until a compatible event translation is implemented.
+
+## Workspace structure
 
 ```text
 web2rust/
 ├── Cargo.toml
+├── examples/counter/       # Input fixture; click behavior is intentionally reported unsupported
 └── crates/
-    ├── web2rust-cli/       # command-line entry point
+    ├── web2rust-cli/       # scan, convert, build commands
     ├── web2rust-gui/       # future desktop front end
-    ├── scanner/            # Phase 1: bounded project inventory
-    ├── extractor/          # asset and metadata extraction
-    ├── analyzer/           # compatibility analysis
-    ├── parsers/            # SWC, Tree-sitter, html5ever, cssparser adapters
-    ├── ir/                 # component/state/event/style/dependency graphs
-    ├── translators/        # IR to native behavior
-    ├── codegen/            # Rust source generation
-    ├── native-runtime/     # native Windows controls and event loop
-    ├── electron-compat/    # explicit supported API implementations
-    ├── validator/          # equivalence and unsupported-feature reports
-    └── builder/            # Windows application packaging
+    ├── scanner/            # bounded project inventory
+    ├── extractor/          # future asset and metadata extraction
+    ├── analyzer/           # future compatibility analysis
+    ├── parsers/            # HTML5 and CSS adapters
+    ├── ir/                 # component/state/event/style/dependency model
+    ├── translators/        # future IR to native behavior
+    ├── codegen/            # Rust source generation via Rust tokens
+    ├── native-runtime/     # future runtime abstractions
+    ├── electron-compat/    # future explicit Electron API equivalents
+    ├── validator/          # future behavior and unsupported-feature checks
+    └── builder/            # future packaging orchestration
 ```
 
-## Environment and requirements
+## Build the compiler
 
-The development environment used for this initial scaffold has Git, Node.js, and Python, but no `rustc`, `cargo`, or installed Rust targets. Install the Rust toolchain before building. Native Windows executable generation and WinUI 3 validation require Windows 10/11 with the corresponding Windows SDK and toolchain; they cannot be validated on this host.
-
-## Use
+Install Rust 1.85 or newer. From the repository root:
 
 ```sh
-cargo run -p web2rust-cli -- scan ./path/to/web-project
+cargo check --workspace
+cargo run -p web2rust-cli -- scan examples/counter
+cargo run -p web2rust-cli -- convert examples/counter --out /tmp/web2rust-counter
 ```
 
-The command prints a JSON inventory of source files, file types, basic framework signals, dependency names from `package.json`, warnings, and whether a safety limit truncated the scan. It never executes project code. It skips symlinks, hidden paths, and common vendor/build directories, and applies file-count and byte limits.
+`convert` requires an empty output directory and writes a standalone Cargo project with `Cargo.toml`, `src/main.rs`, and `conversion-report.json`. It reads only local stylesheets linked from the HTML entry file. Remote stylesheets are reported as unresolved and are not fetched.
 
-## Scope and known limits
+On Windows 10/11, install Rust and the Windows App Runtime, then build the generated application with:
 
-- Framework signals are heuristic; package text matching is not a semantic package manifest parser.
-- The scanner reports file inventory only. It does not interpret syntax, styles, runtime behavior, or compatibility.
-- `package.json` dependency names are collected with a small dependency-free reader and versions are not reported yet.
-- Unsupported behavior must be surfaced explicitly by later analysis and validation stages; no silent feature dropping is acceptable.
-- MVP conversion will proceed incrementally: HTML/CSS structure, controls and click events, IR, Rust generation, then native Windows build and behavior checks.
+```powershell
+cargo run -p web2rust-cli -- build examples/counter --out $env:TEMP\web2rust-counter
+```
 
-## Design risks to resolve in later phases
+The build command compiles the generated Rust project; it does not launch the resulting application. The generated app currently expects the Windows App Runtime 2.6.4 framework package to be installed. Self-contained runtime packaging is not implemented.
 
-1. JavaScript behavior cannot be translated safely through syntax substitution. The IR needs explicit state, event, and side-effect semantics.
-2. Web layout and CSS have no direct one-to-one mapping to WinUI controls; define a declared supported subset and report the rest.
-3. Electron APIs expose operating-system and process behavior. Each compatibility shim needs a documented contract and unsupported cases.
-4. Functional equivalence is difficult to establish automatically; keep generated diagnostics and repeatable fixtures alongside each translation rule.
-5. The generated app must not bundle a browser or JavaScript engine as a shortcut, and must not run input projects during analysis.
+## Technical risks
+
+- JavaScript behavior needs semantic analysis and a conservative translator. Syntax-only rewriting would break state and side effects.
+- The CSS parser can understand syntax that the native backend cannot reproduce. The backend must keep the supported property and layout subset explicit.
+- `windows-reactor` is a preview API and can change. Its WinUI 3 application needs the Windows App Runtime, so this path must be pinned and validated on Windows before claiming stable releases.
+- This host was macOS. The Rust workspace compiles here, but the generated WinUI application and Windows executable cannot be built or run here.
+- The `Counter` fixture currently demonstrates diagnostics for unsupported JavaScript; it does not yet behave as a counter.
+
+## Roadmap
+
+1. Finish semantic HTML/CSS extraction and deterministic diagnostics.
+2. Add SWC-based JavaScript parsing and translate a small, explicit state/event subset.
+3. Make the counter's native button update native state, then add Todo and Calculator fixtures.
+4. Validate generated projects on Windows and add behavioral equivalence checks before expanding coverage.
+5. Add framework adapters, Electron compatibility, GUI, and packaging only as each capability can be validated.
